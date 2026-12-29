@@ -1,5 +1,5 @@
 // Cron: מסנכרן משחקים חיים מ-API-Football לכל הטורנירים האקטיביים.
-// מופעל כל דקה על ידי Vercel Cron (ראה vercel.json).
+// מופעל כל דקה על ידי Supabase Cron (ראה supabase/cron_schedule.sql).
 // SEC-05: כך rate limiting על API-Football מנוהל ב-cron ולא ב-endpoint משתמש.
 import { NextResponse } from 'next/server'
 import { syncLiveMatches } from '@/lib/sync-live-matches'

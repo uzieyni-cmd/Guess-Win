@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { fetchLeaguesFromApi } from '@/lib/leagues-api'
 
-// Vercel Cron — פעם בשבוע ראשון בחצות (vercel.json)
+// Supabase Cron — פעם בשבוע ראשון בחצות (supabase/cron_schedule.sql)
 export const runtime = 'nodejs'
 export const maxDuration = 60
 

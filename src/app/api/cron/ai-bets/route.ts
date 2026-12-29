@@ -1,5 +1,5 @@
 // Cron: מריץ את הקוף 🐒 — ממלא ניחושים לכל הטורנירים האקטיביים.
-// מופעל כל שעה על ידי Vercel Cron (ראה vercel.json).
+// מופעל כל שעה על ידי Supabase Cron (ראה supabase/cron_schedule.sql).
 import { NextResponse } from 'next/server'
 import { runMonkeyForAllTournaments } from '@/app/actions/ai-monkey'
 

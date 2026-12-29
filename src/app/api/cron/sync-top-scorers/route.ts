@@ -4,7 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin'
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
-// Vercel Cron — כל שעתיים בין 19:00 ל-07:00 שעון ישראל (ראה vercel.json)
+// Supabase Cron — כל שעתיים בין 19:00 ל-07:00 שעון ישראל (ראה supabase/cron_schedule.sql)
 // מחשב את טבלת מלכי השערים מתוך fixture_events שלנו (הגולים שנרשמו במשחקים
 // בפועל) במקום להסתמך על /players/topscorers של ה-API — שהתגלה כלא-עקבי עם
 // תוצאות המשחקים. הצבירה היא לפי תחרות (api_league_id + api_season); אירועים

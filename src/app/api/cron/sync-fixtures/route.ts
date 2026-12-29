@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { fetchFixtures, mapFixtureStatus } from '@/lib/api-football'
 
-// Vercel Cron Job — מוגדר ב-vercel.json
+// Supabase Cron — מוגדר ב-supabase/cron_schedule.sql
 // רץ אחת ביום בחצות UTC — מסנכרן משחקים עתידיים לכל הטורנירים הפעילים
 export const runtime = 'nodejs'
 export const maxDuration = 60

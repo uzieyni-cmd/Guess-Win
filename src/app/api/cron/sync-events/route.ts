@@ -6,7 +6,7 @@ import { saveMissingFixtures } from '@/lib/fixture-stats'
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
-// Vercel Cron — runs every 2 hours
+// Supabase Cron — runs every 3 hours (supabase/cron_schedule.sql)
 // מסנכרן אירועים (כרטיסים, שערים וכו') של משחקים שהסתיימו ב-3 הימים האחרונים
 // Delete + Insert מחדש לכל משחק — מכסה עדכונים לאחור (VAR, ביטול כרטיס וכו')
 export async function GET(req: Request) {
