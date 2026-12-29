@@ -65,8 +65,16 @@ export async function GET(
     const { data, error } = await q
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    // תצוגת ניהול (includeHidden) — תמיד טרי; אחרת cache קצר (עדכוני ציון חיים
+    // מגיעים ממילא דרך Realtime/patchMatches, לא דרך ה-fetch הזה)
+    const allHasLive = (data as unknown as { status: string }[] ?? []).some(m => m.status === 'live')
+    const allCache = includeHidden
+      ? 'no-store'
+      : allHasLive
+        ? 'public, s-maxage=5, stale-while-revalidate=10'
+        : 'public, s-maxage=15, stale-while-revalidate=30'
     return NextResponse.json({ matches: translateMatches(data ?? []), hasMore: false }, {
-      headers: { 'Cache-Control': 'no-store' },
+      headers: { 'Cache-Control': allCache },
     })
   }
 

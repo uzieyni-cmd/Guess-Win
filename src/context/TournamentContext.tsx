@@ -182,6 +182,10 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
   const tournamentsRef = useRef<typeof tournaments>([])
   useEffect(() => { tournamentsRef.current = tournaments }, [tournaments])
 
+  // טורנירים שדף כלשהו כבר טוען עבורם את *כל* המשחקים (all=1) — כדי ש-effect
+  // הטעינה הגלובלי לא יריץ בנוסף טעינת "חלון" מיותרת (מניעת טעינה כפולה)
+  const allLoadRef = useRef<Set<string>>(new Set())
+
   // ── Load tournaments (metadata only — no matches) ─────────────
   const loadTournaments = useCallback(async () => {
     const { data: rows } = await supabase
@@ -232,6 +236,8 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
     options: { all?: boolean; after?: string; append?: boolean; includeHidden?: boolean } = {}
   ) => {
     const { all = false, after, append = false, includeHidden = false } = options
+    // סימון סינכרוני (לפני ה-await) — כך שה-effect הגלובלי ידע לדלג על טעינת חלון כפולה
+    if (all) allLoadRef.current.add(tournamentId)
     const params = new URLSearchParams()
     if (all)  params.set('all', '1')
     if (after) params.set('after', after)
@@ -241,7 +247,14 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
 
     // PERF-04: next: { revalidate } הוא no-op בתוך Client Component — הוסר
     const res = await fetch(url)
-    if (!res.ok) return null
+    if (!res.ok) {
+      // טעינת all נכשלה — משחררים את הסימון ונופלים חזרה לטעינת חלון כדי שהדף לא יישאר ריק
+      if (all) {
+        allLoadRef.current.delete(tournamentId)
+        return loadActiveMatches(tournamentId, { ...options, all: false })
+      }
+      return null
+    }
 
     const json: { matches: DbMatch[]; hasMore: boolean; hasPast?: boolean } = await res.json()
     const newMatches = json.matches.map(dbMatchToMatch)
@@ -270,6 +283,8 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     if (!activeTournamentId || !tournamentsLoaded) return
+    // אם דף (משחקים/דירוג) כבר טוען את *כל* המשחקים — לא צריך טעינת "חלון" נוספת
+    if (allLoadRef.current.has(activeTournamentId)) return
     loadActiveMatches(activeTournamentId)
   }, [activeTournamentId, tournamentsLoaded, loadActiveMatches])
 
@@ -323,7 +338,9 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
       setBonusPicksRaw([])
       setJokerPicksRaw([])
 
-      // נסה לטעון את הניחושים עד שמצליח — לא נציג את הדף עד שיש תקשורת תקינה עם ה-DB
+      // נסה לטעון את הניחושים עם retry+backoff — אבל מוגבל, כדי שתקלת רשת
+      // חולפת לא תקפיא את דף המשחקים לנצח (הדף חסום מאחורי betsReady).
+      const MAX_BET_ATTEMPTS = 4
       let betRows: (DbBet & { matches: { match_start_time: string } | null })[] | null = null
       let attempt = 0
       while (!cancelled) {
@@ -338,29 +355,37 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
         }
 
         attempt++
-        console.error(`[bets] load failed (attempt ${attempt}):`, error.message)
-        // המתנה הולכת וגדלה בין ניסיונות (1s, 2s, 4s... עד מקסימום 10s)
-        await new Promise(res => setTimeout(res, Math.min(1000 * 2 ** (attempt - 1), 10_000)))
+        console.error(`[bets] load failed (attempt ${attempt}/${MAX_BET_ATTEMPTS}):`, error.message)
+        if (attempt >= MAX_BET_ATTEMPTS) {
+          console.error('[bets] giving up — rendering page without blocking; Realtime/next load will fill in')
+          break
+        }
+        // המתנה הולכת וגדלה בין ניסיונות (1s, 2s, 4s... עד מקסימום 8s)
+        await new Promise(res => setTimeout(res, Math.min(1000 * 2 ** (attempt - 1), 8_000)))
       }
 
       if (cancelled) return
 
-      const mappedBets: Bet[] = (betRows ?? []).map((b: DbBet & { matches: { match_start_time: string } | null }) => ({
-        id: b.id,
-        userId: b.user_id,
-        matchId: b.match_id,
-        tournamentId: b.tournament_id,
-        predictedScore: { home: b.predicted_home, away: b.predicted_away },
-        submittedAt: b.submitted_at,
-        updatedAt: b.updated_at,
-        isLocked: b.matches
-          ? Date.now() >= new Date(b.matches.match_start_time).getTime() - MATCH_LOCK_BEFORE_MS
-          : false,
-        points: b.points ?? null,
-        teamBonusPick: b.team_bonus_pick ?? 0,
-        betResult: b.result ?? null,
-      }))
-      setBets(mappedBets)
+      // רק אם הטעינה הצליחה מעדכנים bets — כישלון מתמשך לא דורס ניחושים קיימים
+      if (betRows !== null) {
+        const mappedBets: Bet[] = betRows.map((b: DbBet & { matches: { match_start_time: string } | null }) => ({
+          id: b.id,
+          userId: b.user_id,
+          matchId: b.match_id,
+          tournamentId: b.tournament_id,
+          predictedScore: { home: b.predicted_home, away: b.predicted_away },
+          submittedAt: b.submitted_at,
+          updatedAt: b.updated_at,
+          isLocked: b.matches
+            ? Date.now() >= new Date(b.matches.match_start_time).getTime() - MATCH_LOCK_BEFORE_MS
+            : false,
+          points: b.points ?? null,
+          teamBonusPick: b.team_bonus_pick ?? 0,
+          betResult: b.result ?? null,
+        }))
+        setBets(mappedBets)
+      }
+      // תמיד משחררים את ה-gate — גם אם נכשלנו — כדי שהדף לא ייתקע בשלד עד ריענון
       setBetsReady(true)
 
       const tournament = tournamentsRef.current.find((t) => t.id === activeTournamentId)
