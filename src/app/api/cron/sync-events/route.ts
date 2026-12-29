@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { fetchFixtureEvents } from '@/lib/api-football'
+import { saveMissingFixtures } from '@/lib/fixture-stats'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -43,6 +44,14 @@ export async function GET(req: Request) {
   let synced = 0
   let failed = 0
   const errors: string[] = []
+
+  // סטטיסטיקה והרכבים — נשמרים פעם אחת לצמיתות; תקלה כאן לא עוצרת את האירועים
+  let statsSaved = 0
+  try {
+    statsSaved = await saveMissingFixtures(uniqueMatches.map(m => m.api_fixture_id))
+  } catch (err) {
+    errors.push(`stats: ${err instanceof Error ? err.message : JSON.stringify(err)}`)
+  }
 
   for (const match of uniqueMatches) {
     try {
@@ -89,6 +98,7 @@ export async function GET(req: Request) {
   return NextResponse.json({
     synced,
     failed,
+    statsSaved,
     total: matches.length,
     ...(errors.length ? { errors } : {}),
     at: new Date().toISOString(),

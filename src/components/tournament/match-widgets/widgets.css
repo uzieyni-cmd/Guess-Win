@@ -1,0 +1,70 @@
+/* צבעי Guess & Win לווידג'טים של API-Sports */
+api-sports-widget[data-theme="GuessWin"] {
+  --primary-color: #8a6414;
+  --success-color: #1f7a45;
+  --warning-color: #b45309;
+  --danger-color: #b3261e;
+  --light-color: #6b6b78;
+  --home-color: #8a6414;
+  --away-color: #2f5d9b;
+  --text-color: #1a1a1f;
+  --text-color-info: #1a1a1f;
+  --background-color: #e8e8ed;
+  --button-text-color: #ffffff;
+  --primary-font-size: 0.85rem;
+  --secondary-font-size: 0.875rem;
+  --button-font-size: 0.875rem;
+  --title-font-size: 1rem;
+  --header-text-transform: none;
+  --button-text-transform: none;
+  --title-text-transform: none;
+  --border: 1px solid #d0d0d8;
+}
+
+/* הווידג'ט משתמש בגופנים בלי עברית */
+api-sports-widget[data-theme="GuessWin"],
+api-sports-widget[data-theme="GuessWin"][data-type] * {
+  font-family: 'Barlow', sans-serif;
+}
+
+/* ── התאמות לימין־לשמאל: הווידג'ט נכתב לשמאל־לימין בלבד ── */
+
+/* פסי הסטטיסטיקה: קבוצת הבית מימין, כמו המספרים */
+api-sports-widget[data-theme="GuessWin"] game-detail .stat-row .home-bar {
+  left: 50.2%;
+  transform: none;
+}
+api-sports-widget[data-theme="GuessWin"] game-detail .stat-row .away-bar {
+  left: 49.8%;
+  transform: translate(-100%);
+}
+
+/* אירועי קבוצת החוץ צמודים לשמאל, ליד הדקה */
+api-sports-widget[data-theme="GuessWin"] game-detail .game-navtab .tab-content.tab-events .timeline-event.away-event .event-detail {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+api-sports-widget[data-theme="GuessWin"] game-detail .header .league-round {
+  margin-left: 0;
+  margin-right: auto;
+}
+api-sports-widget[data-theme="GuessWin"] game-detail .game-info ul li div {
+  gap: 0.35rem;
+}
+api-sports-widget[data-theme="GuessWin"] game-item .game-teams .team-info .team-name {
+  margin-left: 0;
+  margin-right: 8px;
+}
+
+/* טבלת השחקנים רחבה ממסך נייד — גלילה לצד במקום חיתוך */
+api-sports-widget[data-theme="GuessWin"] game-detail .players-content {
+  overflow-x: auto;
+}
+
+/* הכותרת, התוצאה והאירועים כבר מוצגים בדף המשחק שלנו */
+api-sports-widget[data-theme="GuessWin"][data-type="game"] game-detail .header,
+api-sports-widget[data-theme="GuessWin"][data-type="game"] game-detail .game-detail,
+api-sports-widget[data-theme="GuessWin"][data-type="game"] .game-navtab [data-action="events"] {
+  display: none;
+}

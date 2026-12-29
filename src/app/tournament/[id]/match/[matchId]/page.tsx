@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { ArrowRight, Download, Loader2, Users, Zap } from 'lucide-react'
 import { Match, Bet, User } from '@/types'
 import { translateRound } from '@/components/tournament/MatchCard'
+import { MatchWidgets } from '@/components/tournament/match-widgets/MatchWidgets'
 import { betDisplayResult } from '@/lib/scoring'
 import { useCountdown } from '@/hooks/useCountdown'
 import { HIDDEN_USER_ID } from '@/lib/constants'
@@ -550,6 +551,8 @@ export default function MatchDetailPage() {
           </div>
 
         </div>
+
+        <MatchWidgets match={match} />
       </div>
     </div>
   )
